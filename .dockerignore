@@ -1,0 +1,9 @@
+**/node_modules
+**/dist
+**/vendor
+**/.git
+**/.idea
+**/.vscode
+**/input.gif
+**/test-output
+**/.DS_Store

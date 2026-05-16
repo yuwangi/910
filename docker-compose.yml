@@ -1,0 +1,150 @@
+services:
+  app:
+    build:
+      context: ./backend
+      target: php
+    image: longmao-backend
+    container_name: longmao-app
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./backend:/var/www/html
+    environment:
+      APP_NAME: LongMaoDomainManager
+      APP_ENV: local
+      APP_KEY: ${APP_KEY:-base64:Ad+0vS6wT+gA/k+5+5+5+5+5+5+5+5+5+5+5+5+5+5=}
+      APP_DEBUG: true
+      APP_URL: http://localhost:8000
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: longmao
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      CACHE_DRIVER: redis
+      queue_connection: redis
+      SESSION_DRIVER: redis
+      REDIS_HOST: redis
+      REDIS_PASSWORD: null
+      REDIS_PORT: 6379
+      REVERB_APP_ID: 10000
+      REVERB_APP_KEY: longmao-reverb-key
+      REVERB_APP_SECRET: longmao-reverb-secret
+      REVERB_HOST: 0.0.0.0
+      REVERB_PORT: 8080
+      REVERB_SCHEME: http
+    depends_on:
+      - db
+      - redis
+    networks:
+      - longmao-network
+
+  web:
+    image: docker.m.daocloud.io/library/nginx:alpine
+    container_name: longmao-web
+    restart: unless-stopped
+    ports:
+      - "8000:80"
+    volumes:
+      - ./backend:/var/www/html
+      - ./docker/nginx/conf.d:/etc/nginx/conf.d
+    depends_on:
+      - app
+    networks:
+      - longmao-network
+
+  db:
+    image: docker.m.daocloud.io/library/mysql:8.0
+    container_name: longmao-db
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_DATABASE: longmao
+      MYSQL_ROOT_PASSWORD: root
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - longmao-network
+
+  redis:
+    image: docker.m.daocloud.io/library/redis:alpine
+    container_name: longmao-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - longmao-network
+
+  frontend:
+    build:
+      context: ./frontend
+      target: dev
+    image: longmao-frontend
+    container_name: longmao-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      - VITE_API_BASE_URL=http://localhost:8000
+      - VITE_REVERB_HOST=localhost
+      - VITE_REVERB_PORT=8080
+      - VITE_REVERB_SCHEME=http
+      - VITE_REVERB_APP_KEY=longmao-reverb-key
+    networks:
+      - longmao-network
+
+  reverb:
+    build:
+      context: ./backend
+      target: reverb
+    image: longmao-reverb
+    container_name: longmao-reverb
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./backend:/var/www/html
+    environment:
+      APP_NAME: LongMaoDomainManager
+      APP_ENV: local
+      APP_KEY: ${APP_KEY:-base64:Ad+0vS6wT+gA/k+5+5+5+5+5+5+5+5+5+5+5+5+5+5=}
+      APP_DEBUG: true
+      APP_URL: http://localhost:8000
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: longmao
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      CACHE_DRIVER: redis
+      queue_connection: redis
+      SESSION_DRIVER: redis
+      REDIS_HOST: redis
+      REDIS_PASSWORD: null
+      REDIS_PORT: 6379
+      REVERB_APP_ID: 10000
+      REVERB_APP_KEY: longmao-reverb-key
+      REVERB_APP_SECRET: longmao-reverb-secret
+      REVERB_HOST: 0.0.0.0
+      REVERB_PORT: 8080
+      REVERB_SCHEME: http
+    ports:
+      - "8080:8080"
+    depends_on:
+      - db
+      - redis
+    networks:
+      - longmao-network
+
+networks:
+  longmao-network:
+    driver: bridge
+
+volumes:
+  db_data:
+  redis_data:
